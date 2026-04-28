@@ -1,0 +1,34 @@
+# DGX-style GPU cluster configuration
+# Models an NVIDIA DGX A100 SuperPOD-like setup:
+#   - 8 GPUs per node connected via NVSwitch (600 GB/s per GPU)
+#   - Nodes connected via InfiniBand HDR (200 Gbps per port)
+#   - Fat-tree inter-node topology for full bisection bandwidth
+
+cluster:
+  name: "dgx_a100_cluster"
+  num_nodes: 8
+  gpus_per_node: 8
+
+  intra_node:
+    type: "nvswitch"
+    generation: "nvlink3"
+    num_switches: 6
+    # Per-GPU bandwidth: 6 NVSwitches * 50 GB/s = 300 GB/s
+    # Total NVLink bandwidth per node: 4.8 TB/s
+
+  inter_node:
+    type: "fat_tree"
+    fat_tree_k: 4
+    bw_gbps: 200.0        # InfiniBand HDR: 200 Gbps per port
+    latency_us: 1.5        # Typical IB latency: 1-2 us
+
+  gpu:
+    name: "A100-SXM4-80GB"
+    memory_gb: 80
+    compute_tflops: 312    # FP16 Tensor Core peak
+    memory_bw_gbs: 2039    # HBM2e bandwidth
+
+  training:
+    typical_batch_size: 32
+    gradient_size_gb: 2.0  # ~500M params * 4 bytes
+    overlap_buckets: 4

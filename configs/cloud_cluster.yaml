@@ -1,0 +1,34 @@
+# Cloud GPU cluster configuration
+# Models a typical cloud provider GPU instance setup:
+#   - 4 GPUs per node connected via PCIe Gen4 (32 GB/s per GPU)
+#   - Nodes connected via RoCE v2 (100 Gbps Ethernet)
+#   - Fat-tree inter-node topology
+
+cluster:
+  name: "cloud_gpu_cluster"
+  num_nodes: 16
+  gpus_per_node: 4
+
+  intra_node:
+    type: "pcie"
+    generation: "pcie4"
+    num_switches: 1
+    # Per-GPU bandwidth: 32 GB/s (PCIe Gen4 x16)
+    # Shared PCIe switch limits concurrent transfers
+
+  inter_node:
+    type: "fat_tree"
+    fat_tree_k: 4
+    bw_gbps: 100.0         # RoCE v2 over 100GbE
+    latency_us: 5.0         # Higher latency than IB (~3-10 us)
+
+  gpu:
+    name: "A10G"
+    memory_gb: 24
+    compute_tflops: 125     # FP16 peak
+    memory_bw_gbs: 600      # GDDR6X bandwidth
+
+  training:
+    typical_batch_size: 16
+    gradient_size_gb: 0.5   # ~125M params * 4 bytes
+    overlap_buckets: 8      # More buckets to hide higher latency
